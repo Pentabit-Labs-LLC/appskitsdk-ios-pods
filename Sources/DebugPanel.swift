@@ -123,7 +123,7 @@ public final class AdsKitDebugPanel: UIViewController {
 
     // MARK: data
 
-    private func logLines() -> [String] { (AdsKitIos.shared.logLines.value as? [String]) ?? [] }
+    private func logLines() -> [String] { AdsKitIos.shared.logLinesSnapshot() }
     private func isProblem(_ l: String) -> Bool { l.contains("/W:") || l.contains("/E:") }
 
     private static let failedAt = try! NSRegularExpression(pattern: #"^(.+?) ad failed to load at (\S+?): (.*)$"#)

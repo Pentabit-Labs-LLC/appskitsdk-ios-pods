@@ -105,7 +105,7 @@ enum UnityBridge {
 
     /// Ready = a usable config exists. Waits at most `readyCapSeconds`, then reports ready anyway (a missing config just means ads do not load).
     private static func waitUntilReady(deadline: Date, _ once: Once) {
-        let configReady = (AdsKitIos.shared.status.value as? AdsStatus)?.configReady ?? false
+        let configReady = AdsKitIos.shared.isConfigReady()
         if configReady || Date() >= deadline { once.answer(AdsKitIos.shared.enabled ? 1 : 0); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + readyPollSeconds) { UnityBridge.waitUntilReady(deadline: deadline, once) }
     }
