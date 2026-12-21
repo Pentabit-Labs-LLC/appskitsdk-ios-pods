@@ -2,7 +2,7 @@
 
 Ads, consent, remote config, analytics and revenue reporting for native iOS apps. One Remote Config JSON decides which ads run, where, in what order and how often.
 
-- **Version:** `10.0.4.6`
+- **Version:** `10.0.4.7`
 - **iOS:** 15.0 or higher, real devices and Apple-silicon simulators
 - **Networks:** Google AdMob, AppLovin MAX, Pentabit Ads
 - **Formats:** app open, interstitial, rewarded, banner, native, icon
@@ -16,8 +16,8 @@ platform :ios, '15.0'
 use_frameworks!
 
 target 'MyApp' do
-  pod 'AdsKitEngine', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.0.4.6'
-  pod 'AdsKitBridge', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.0.4.6',
+  pod 'AdsKitEngine', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.0.4.7'
+  pod 'AdsKitBridge', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.0.4.7',
       :subspecs => ['Core', 'Pentabit', 'AppsFlyer', 'Adjust', 'Solar']     # keep only the partners you use
   pod 'PentabitAds', :git => 'https://github.com/Pentabit-Labs-LLC/pentabitads.git', :tag => '0.1.0.5'
 end
@@ -37,7 +37,7 @@ end
 
 ## 2. Project settings
 
-1. `Info.plist`: `GADApplicationIdentifier` (your AdMob iOS app id), `NSUserTrackingUsageDescription`, `SKAdNetworkItems` (Google's and AppLovin's lists).
+1. `Info.plist`: `GADApplicationIdentifier` (your AdMob iOS app id), `NSUserTrackingUsageDescription`, `SKAdNetworkItems` (Google's and AppLovin's lists), and `CADisableMinimumFrameDurationOnPhone` set to `YES` (required: some ads and paywalls are drawn with Compose, which aborts the app on an iPhone when this key is missing).
 2. Add `GoogleService-Info.plist` (the iOS app of your Firebase project). Its bundle id must equal the app's bundle id.
 3. Remote Config keys: `AKS_V2_IOS_DEV` (debug) and `AKS_V2_IOS_LIVE` (release). Publish the encrypted JSON from the AppsKit portal under them. The decryption key is derived from the **bundle id**.
 
