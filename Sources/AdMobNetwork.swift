@@ -277,7 +277,7 @@ final class NativeHandle: NSObject, IosAdHandle, NativeAdDelegate {
 
 // MARK: - banner
 
-private final class BannerHandle: NSObject, IosAdHandle, BannerViewDelegate {
+private final class BannerHandle: NSObject, IosAdHandle, IosRefreshable, BannerViewDelegate {
     let adId: String
     var sourceName: String? { banner.responseInfo?.loadedAdNetworkResponseInfo?.adSourceName }
     var view: Any? { banner }
@@ -289,6 +289,9 @@ private final class BannerHandle: NSObject, IosAdHandle, BannerViewDelegate {
     private var impression: (() -> Void)?
     private var click: (() -> Void)?
     private var abandoned = false
+    /// True once the first ad was handed to the SDK. AdMob then refreshes the view by itself: the same delegate callbacks come again.
+    private var delivered = false
+    private var refresh: ((String?, String?, String?) -> Void)?
     var onDone: (() -> Void)?
 
     init(unit: String, logicalId: String, type: BannerType?, paid: ((AdFormat, String, String?, KotlinDouble, String, String?) -> Void)?, onLoaded: @escaping (IosAdHandle) -> Void, onFailed: @escaping (Error?) -> Void) {
@@ -318,12 +321,24 @@ private final class BannerHandle: NSObject, IosAdHandle, BannerViewDelegate {
     func show(onDone: @escaping (KotlinBoolean, KotlinBoolean, KotlinBoolean) -> Void) { onDone(.of(false), .of(false), .of(false)) }
     func destroy() { banner.delegate = nil; banner.removeFromSuperview() }
 
+    /// reason == nil: a new ad arrived in the view; otherwise the refresh request failed (reason, code, detail).
+    func setRefreshListener(onRefresh: @escaping (String?, String?, String?) -> Void) { refresh = onRefresh }
+
     func bannerViewDidReceiveAd(_ bannerView: BannerView) {
-        if abandoned { destroy() } else { onLoaded(self) }
+        if abandoned { destroy(); onDone?(); return }
+        // A refresh: the view stays where it is (it used to be destroyed here), and the SDK is told, because AdMob counts it as a request.
+        if delivered { refresh?(nil, nil, nil); return }
+        delivered = true
+        onLoaded(self)
         onDone?()
     }
 
     func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
+        if delivered {
+            let ns = error as NSError
+            refresh?(AdMobNetwork.reason(for: ns), String(ns.code), ns.localizedDescription)
+            return
+        }
         onFailed(error)
         onDone?()
     }

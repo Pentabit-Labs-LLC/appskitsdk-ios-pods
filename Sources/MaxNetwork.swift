@@ -158,16 +158,16 @@ private final class MaxFullScreenHandle: MaxHandle, IosAdHandle, MARewardedAdDel
         let r = maxReason(error)
         onFailed?(r.0, r.1, r.2); onLoaded = nil; onFailed = nil; onFinished?()
     }
-    func didDisplay(_ ad: MAAd) {}
+    // The impression is the moment the ad is displayed; the revenue comes with its own (paid) callback.
+    func didDisplay(_ ad: MAAd) { impression?() }
     func didHide(_ ad: MAAd) { finish(shown: true, retryable: false) }
     func didClick(_ ad: MAAd) { click?() }
     func didFail(toDisplay ad: MAAd, withError error: MAError) { finish(shown: false, retryable: true) }
     // MARewardedAdDelegate
     func didRewardUser(for ad: MAAd, with reward: MAReward) { rewardEarned = true }
-    // MAAdRevenueDelegate: MAX reports an impression through the paid callback (like the Android adapter).
+    // MAAdRevenueDelegate: the revenue only (the impression is reported by didDisplay).
     func didPayRevenue(for ad: MAAd) {
         reportPaid(paid, format: format, adId: adId, ad: ad)
-        impression?()
     }
 }
 
