@@ -6,7 +6,7 @@
 #                   pod 'AdsKitBridge', :git => REPO, :tag => VERSION, :subspecs => ['CmpBridge', 'Pentabit', ...]
 Pod::Spec.new do |s|
   s.name         = 'AdsKitBridge'
-  s.version      = '10.0.6.0'
+  s.version      = '10.0.6.1'
   s.summary      = 'AppsKit ads SDK for iOS (AdMob, AppLovin MAX, consent, remote config, reporting).'
   s.homepage     = 'https://www.pentabitlabs.com/'
   s.license      = { :type => 'Proprietary', :text => 'Copyright Pentabit Labs. All rights reserved.' }
