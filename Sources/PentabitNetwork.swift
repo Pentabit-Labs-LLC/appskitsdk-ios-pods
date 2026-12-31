@@ -6,12 +6,25 @@ import AdsKit
 import Foundation
 import UIKit
 
-/// The app-facing calls for Pentabit Analytics (the actions only the app knows). Installs and retention are reported by the Pentabit library
-/// itself. Purchases need no call from the app: `AdsKitSDK.reportPurchase` and the paywall `subscribed` event already reach Pentabit Analytics.
-/// Without the PentabitAds pod every call is a no-op, so the same code builds with or without it.
+/// The app-facing calls for Pentabit Analytics (the events only the app knows), sent as your own events. Installs, sessions, purchases and subscriptions are reported for you
+/// (`AdsKitSDK.reportPurchase` and the paywall events). Nothing is sent until the SDK has started the analytics library; a call before that is ignored.
 public enum PentabitActions {
     public static func trackRegistration(method: String? = nil) {
-        #if canImport(PentabitAds)
+        _ = AdsKitIos.shared.reportAnalyticsEvent(name: "registration", params: method.map { ["method": $0] } ?? [:])
+    }
+    public static func trackTutorialComplete() {
+        _ = AdsKitIos.shared.reportAnalyticsEvent(name: "tutorial_complete", params: [:])
+    }
+    public static func trackLevelReached(_ level: Int) {
+        _ = AdsKitIos.shared.reportAnalyticsEvent(name: "level_reached", params: ["level": String(level)])
+    }
+    /// Your own event: lower case letters, digits and underscores (at most 40), at most 10 params of 100 characters, no personal data.
+    public static func track(_ name: String, params: [String: String] = [:]) {
+        _ = AdsKitIos.shared.reportAnalyticsEvent(name: name, params: params)
+    }
+}
+
+#if canImport(PentabitAds)
         PentabitBackend.trackRegistration(method: method)
         #endif
     }
@@ -483,26 +496,5 @@ private final class PaddedLabel: UIView {
         ])
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-}
-
-// MARK: - analytics sink
-
-/// Pentabit Analytics for purchases: advertisers are billed on these actions, so every app using the network reports them. Not switched by the
-/// JSON (`UnconditionalRevenueSink`): the router gives it each purchase once. Test purchases and zero-value ones are skipped
-/// (`PentabitActionRules`). Ad revenue is not an analytics action, so `onAdRevenue` does nothing.
-final class PentabitActionSink: NSObject, RevenueSink, UnconditionalRevenueSink {
-    let mmp = "PENTABITADS"
-    func hasCredentials(settings: MmpSettings) -> Bool { true }
-    func configure(settings: MmpSettings) {}
-    func onAdRevenue(event: AdRevenueEvent) {}
-
-    func onIapRevenue(event: IapRevenueEvent, settings: MmpSettings) {
-        guard PentabitActionRules.shared.shouldReport(event: event) else { return }
-        if event.isSubscription {
-            PentabitBackend.trackSubscribe(revenue: event.value, currency: event.currencyCode, productId: event.productId)
-        } else {
-            PentabitBackend.trackPurchase(revenue: event.value, currency: event.currencyCode, productId: event.productId)
-        }
-    }
 }
 #endif

@@ -38,6 +38,10 @@ public enum AdsKitSDK {
         set { GateOverlay.shared.texts = newValue }
     }
 
+    /// The app's placeholder names, sent to the SDK server in DEV mode (`host.aksMode`). Sent exactly as given, so build them in the format the
+    /// backend expects, for example `Placeholder.allCases.enumerated().map { "\($0.offset)_\($0.element.rawValue)" }`. Call it before `start`.
+    public static func setPlaceholders(_ names: [String]) { AdsKitIos.shared.setPlaceholders(names: names) }
+
     /// The SDK's developer panel (the iOS god mode): SDK state, why ads fail, the log, host app setup problems and the decrypted config.
     /// Open it from a hidden gesture or a debug menu; do not ship a visible entry to users.
     public static func showDebugPanel() { AdsKitDebugPanel.show() }
@@ -106,20 +110,21 @@ public enum AdsKitSDK {
     /// A finished purchase: revenue to the attribution partners and the `purchase` / `subscribed` row for the server analytics.
     public static func reportPurchase(
         productId: String, transactionId: String, price: Double, currency: String,
-        isSubscription: Bool, environment: String = "unknown", paywallId: String? = nil, placeholder: String? = nil
+        isSubscription: Bool, environment: String = "unknown", paywallId: String? = nil, placeholder: String? = nil, purchaseToken: String? = nil
     ) {
         AdsKitIos.shared.reportPurchase(
             productId: productId, transactionId: transactionId, value: price, currencyCode: currency,
             isSubscription: isSubscription, receiptId: nil, startDate: nil, endDate: nil,
-            environment: environment, paywallId: paywallId, placeholder: placeholder
+            environment: environment, paywallId: paywallId, placeholder: placeholder, purchaseToken: purchaseToken
         )
     }
 
     /// `eventType`: `.impression`, `.click`, `.closed`, `.request`, `.loaded`, `.failedToLoad` (purchases go through `reportPurchase`).
-    public static func reportPaywallEvent(paywallId: String, eventType: PaywallEventType, sku: String? = nil, placeholder: String? = nil) {
+    /// `purchaseToken` and `orderId` (the store order id, sent as `order_id`) belong on purchase events only; a purchase normally goes through `reportPurchase`.
+    public static func reportPaywallEvent(paywallId: String, eventType: PaywallEventType, sku: String? = nil, placeholder: String? = nil, purchaseToken: String? = nil, orderId: String? = nil) {
         AdsKitIos.shared.reportPaywallEventAsync(
             paywallId: paywallId, eventType: eventType, sku: sku, currency: nil, price: nil,
-            placeholder: placeholder, purchaseEnvironment: nil, purchaseToken: nil
+            placeholder: placeholder, purchaseEnvironment: nil, purchaseToken: purchaseToken, orderId: orderId
         ) { _ in }
     }
 
@@ -199,9 +204,9 @@ public final class PaywallHandle {
     /// The store confirmed a purchase: sends the revenue to the attribution partners and the subscribed / purchase event. Use the live store price.
     /// `environment`: "production", "sandbox", "xcode", "test" or "unknown".
     public func purchased(productId: String, transactionId: String, value: Double, currency: String, isSubscription: Bool = true,
-                          environment: String = "unknown", receiptId: String? = nil, startDate: String? = nil, endDate: String? = nil) {
+                          environment: String = "unknown", receiptId: String? = nil, startDate: String? = nil, endDate: String? = nil, purchaseToken: String? = nil) {
         session.purchased(productId: productId, transactionId: transactionId, value: value, currency: currency, isSubscription: isSubscription,
-                          environment: environment, receiptId: receiptId, startDate: startDate, endDate: endDate)
+                          environment: environment, receiptId: receiptId, startDate: startDate, endDate: endDate, purchaseToken: purchaseToken)
     }
 
     /// The paywall was dismissed, whatever the reason (closed). Counts once; starts the gap before the next automatic paywall.

@@ -112,6 +112,7 @@ public final class AppsKitSDK {
     private var devMode = false
     fileprivate var fetchInterval: Int64 = 3600
     private var defaultConfig = ""
+    private var defaultPaywallConfig = ""
     fileprivate var appVersion = ""
     /// Kept across launches: a pro user must not see ads between the app start and the next restore / purchase check.
     private var removeAds: Bool = UserDefaults.standard.bool(forKey: "com.pentabit.adskit.removeAds")
@@ -131,9 +132,12 @@ public final class AppsKitSDK {
     public func setDevMode(value: Bool) { devMode = value }
     public func setTimeToFetchRemoteConfigInSeconds(intervalToFetchRemoteConfigInSeconds: Int64) { fetchInterval = intervalToFetchRemoteConfigInSeconds }
     public func getTimeToFetchRemoteConfigInSeconds() -> Int64 { fetchInterval }
-    /// An encrypted config used until the first remote config arrives.
+    /// An encrypted config used when Firebase has no value of its own (before the remote_config_defaults.plist value). Call before `initializeAds`.
     public func saveDefaultConfigJson(encryptedJson: String) { defaultConfig = encryptedJson }
     public func getDefaultAdsJson() -> String { defaultConfig }
+    /// The same for the paywall config.
+    public func saveDefaultPaywallConfigJson(encryptedJson: String) { defaultPaywallConfig = encryptedJson }
+    public func getDefaultPaywallJson() -> String { defaultPaywallConfig }
     /// The app's version (up to four numbers, for example "1.0.0.0"), sent as `x-app-version` on the app status call. Empty = the app's own short version. Call before `initialize`.
     public func setAppVersion(version: String) { appVersion = version }
     public func getAppVersion() -> String { appVersion }
@@ -160,8 +164,8 @@ public final class AppsKitSDK {
         if started { return true }
         started = true
         let host = CompatHost(isDebug: devMode, isAdsFree: { [unowned self] in self.removeAds })
+        // The default strings go to the SDK through the host (CompatHost): Firebase first, then these strings, then the plist default.
         AdsKitSDK.start(host: host, mode: testMode ? .testWithMax : .live)
-        if !defaultConfig.isEmpty { AdsKitIos.shared.useDefaultConfig(encryptedJson: defaultConfig) }
         return true
     }
 }
@@ -169,6 +173,8 @@ public final class AppsKitSDK {
 private final class CompatHost: AdsKitDefaultHost {
     override var remoteConfigMinFetchIntervalSec: Int64 { AppsKitSDK.shared.fetchInterval }
     override var appVersion: String { AppsKitSDK.shared.appVersion }
+    override var defaultAdsConfig: String? { let s = AppsKitSDK.shared.getDefaultAdsJson(); return s.isEmpty ? nil : s }
+    override var defaultPaywallConfig: String? { let s = AppsKitSDK.shared.getDefaultPaywallJson(); return s.isEmpty ? nil : s }
 }
 
 // MARK: - AppsKitSDKAdsManagerIOS

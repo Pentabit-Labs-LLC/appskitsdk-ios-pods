@@ -2,10 +2,12 @@
 
 Ads, consent, remote config, analytics and revenue reporting for native iOS apps. One Remote Config JSON decides which ads run, where, in what order and how often.
 
-- **Version:** `10.0.6.1`
+- **Version:** `10.1.0.0`
 - **iOS:** 15.0 or higher, real devices and Apple-silicon simulators
 - **Networks:** Google AdMob, AppLovin MAX, Pentabit Ads
 - **Formats:** app open, interstitial, rewarded, banner, native, icon
+
+**Analytics.** Ad, paywall and purchase events are reported to the Pentabit Analytics library, which the SDK starts and keys for you with `SETTINGS.ANALYTICS_KEY` from your config (no key, no reporting). Your own events: `PentabitActions.track(...)`. Nothing else to wire.
 
 ---
 
@@ -16,10 +18,11 @@ platform :ios, '15.0'
 use_frameworks!
 
 target 'MyApp' do
-  pod 'AdsKitEngine', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.0.6.1'
-  pod 'AdsKitBridge', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.0.6.1',
+  pod 'AdsKitEngine', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.1.0.0'
+  pod 'AdsKitBridge', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.1.0.0',
       :subspecs => ['Core', 'Pentabit', 'AppsFlyer', 'Adjust', 'Solar']     # keep only the partners you use
-  pod 'PentabitAds', :git => 'https://github.com/Pentabit-Labs-LLC/pentabitads.git', :tag => '0.2.0.0'
+  pod 'PentabitAds', :git => 'https://github.com/Pentabit-Labs-LLC/pentabitads.git', :tag => '0.2.0.2'
+  pod 'PentabitAnalytics', :git => 'https://github.com/Pentabit-Labs-LLC/pentabitads.git', :tag => 'analytics-0.3.0.1'
 end
 ```
 
@@ -60,7 +63,26 @@ struct MyApp: App {
 AdvertisingIdProvider.requestTrackingAuthorization { AdsKitSDK.gatherConsent() }
 ```
 
+Optional last resort for a launch where Firebase gives nothing (no internet, key not published): subclass the host and give only the encrypted `config` value (the text of the `config` field of the Remote Config value). The order is the Firebase value, then these strings, then your `remote_config_defaults.plist`. A default never replaces a saved config that is as new or newer.
+
+```swift
+final class MyHost: AdsKitDefaultHost {
+    override var defaultAdsConfig: String? { DefaultConfigs.ads }
+    override var defaultPaywallConfig: String? { DefaultConfigs.paywall }
+}
+```
+
 `isDebug` selects the DEV key and test ads. `firstScreenKey` is warmed up first. Start is local: no network call blocks launch.
+
+### AKS mode and placeholders (optional)
+
+The SDK checks the app's subscription with the SDK server. In a **live** build it asks only when its saved answer has expired; in a **dev** build it asks on every launch and also sends the mediation adapters it finds in the app (with their versions) and your placeholders. By default a debug build is `dev` and a release build is `live`; override `aksMode` in your host subclass to decide yourself. Placeholders are your placement names in the format the backend expects, sent exactly as you give them:
+
+```swift
+AdsKitSDK.setPlaceholders(Placeholder.allCases.enumerated().map { "\($0.offset)_\($0.element.rawValue)" })   // before AdsKitSDK.start
+```
+
+`AdsKitDefaultHost` finds the AdMob and AppLovin MAX adapters itself; a host you build from scratch returns its own list from `adapterReport()`.
 
 ## 4. Ads
 
@@ -99,7 +121,7 @@ App open is off unless you enable it with the app-open calls of `AdsKitSDK` (col
 AdsKitSDK.logScreen(4, name: "Home")
 AdsKitSDK.logClick(4, name: "SaveButton")          // also counts the tap
 AdsKitSDK.reportPurchase(productId: ..., transactionId: ..., price: ..., currency: ..., isSubscription: true,
-                         environment: "production", paywallId: "own_paywall")
+                         environment: "production", paywallId: "own_paywall")  // on iOS the transaction id is also the row token; purchaseToken is for Google Play
 ```
 
 Count every intentional tap from the first screen on (the interstitial skip rules use it). Revenue goes to Adjust, AppsFlyer, Solar Engine and Firebase according to `MMP_CONFIGURATIONS` in your JSON; do not report the same revenue or start those SDKs yourself.

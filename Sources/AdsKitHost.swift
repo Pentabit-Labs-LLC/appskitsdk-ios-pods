@@ -60,6 +60,9 @@ open class AdsKitDefaultHost: IosAdsHost {
     open override var advertisingId: IosAdvertisingIdSource? { idfa }
     open override var loadingIndicator: LoadingIndicator { loading }
 
+    /// The AdMob and MAX adapters found in the app, for the status POST of a DEV build (see `IosAdapterScanner`).
+    open override func adapterReport() -> AdapterReport { IosAdapterScanner.report() }
+
     /// The app's own native layout for the placement's JSON `type` / `local_id` (registered with `AdsKitNativeLayouts`), or nil for the SDK template.
     open override func nativeView(handle: IosAdHandle, placementKey: String, templateId: String?, local: Bool) -> Any? {
         guard let native = handle as? NativeHandle else { return nil }

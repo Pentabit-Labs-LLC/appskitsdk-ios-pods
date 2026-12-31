@@ -6,9 +6,6 @@ import Foundation
 import UIKit
 import PentabitAds
 import PentabitAdsVideo
-#if canImport(PentabitAnalytics)
-import PentabitAnalytics
-#endif
 
 /// A Pentabit load / show error as plain strings.
 struct PentabitIssue {
@@ -96,34 +93,6 @@ enum PentabitBackend {
         listener.failedFn = { onFailed(PentabitIssue($0)) }
         if icon { PentabitAds.shared.iconAds(placementId: placementId).load(listener: listener) }
         else { PentabitAds.shared.nativeAds(placementId: placementId).load(listener: listener) }
-    }
-
-    // MARK: analytics (the actions only the app knows; installs and retention are reported by the library itself)
-
-    static func trackPurchase(revenue: Double, currency: String, productId: String) {
-        #if canImport(PentabitAnalytics)
-        PentabitAnalytics.shared.trackPurchase(revenue: revenue, currency: currency, productId: productId)
-        #endif
-    }
-    static func trackSubscribe(revenue: Double, currency: String, productId: String) {
-        #if canImport(PentabitAnalytics)
-        PentabitAnalytics.shared.trackSubscribe(revenue: revenue, currency: currency, productId: productId)
-        #endif
-    }
-    static func trackRegistration(method: String?) {
-        #if canImport(PentabitAnalytics)
-        PentabitAnalytics.shared.trackRegistration(method: method)
-        #endif
-    }
-    static func trackLevelReached(_ level: Int) {
-        #if canImport(PentabitAnalytics)
-        PentabitAnalytics.shared.trackLevelReached(level: Int32(level))
-        #endif
-    }
-    static func trackTutorialComplete() {
-        #if canImport(PentabitAnalytics)
-        PentabitAnalytics.shared.trackTutorialComplete()
-        #endif
     }
 }
 

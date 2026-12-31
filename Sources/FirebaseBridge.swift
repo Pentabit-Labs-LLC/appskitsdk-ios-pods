@@ -9,8 +9,15 @@ import FirebaseRemoteConfig
 import Foundation
 
 /// Remote Config for the ads JSON. Needs `FirebaseApp.configure()` to have run (GoogleService-Info.plist in the app).
-public final class FirebaseRemoteConfigSource: NSObject, IosRemoteConfigSource {
+public final class FirebaseRemoteConfigSource: NSObject, IosRemoteConfigSource, IosRemoteConfigOrigin {
     public override init() { super.init() }
+
+    /// True when the key's current value is the in-app default (remote_config_defaults.plist), not a value from Firebase. The SDK puts the default string the app
+    /// passed (`defaultAdsConfig` / `defaultPaywallConfig`) before the plist value.
+    public func isDefault(key: String) -> Bool {
+        guard FirebaseApp.app() != nil else { return false }
+        return RemoteConfig.remoteConfig().configValue(forKey: key).source == .default
+    }
 
     public func fetch(minFetchIntervalSec: Int64, onResult: @escaping ([String: String]?, String?) -> Void) {
         guard FirebaseApp.app() != nil else {

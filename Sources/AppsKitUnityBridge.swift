@@ -65,6 +65,8 @@ enum UnityBridge {
         override var remoteConfigMinFetchIntervalSec: Int64 { minFetchSec }
         override var appVersion: String { version }
         override var remoteConfigRefreshAfterBackgroundSec: Int64 { IosUnityExtras.shared.refreshAfterBackgroundSec }
+        override var defaultAdsConfig: String? { let s = IosUnityExtras.shared.defaultConfigJson; return s.isEmpty ? nil : s }
+        override var defaultPaywallConfig: String? { let s = IosUnityExtras.shared.defaultPaywallConfigJson; return s.isEmpty ? nil : s }
     }
 
     // MARK: init
@@ -81,7 +83,6 @@ enum UnityBridge {
             if !AdsKitIos.shared.enabled {
                 let host = UnityHost(isDebug: isDebug, first: first.isEmpty ? nil : first, loading: loading, minFetchSec: minFetchSec, version: appVersion)
                 AdsKitSDK.start(host: host, mode: mode == 1 ? .test : .live)
-                IosUnityExtras.shared.applyDefaultConfig()
             }
             guard AdsKitIos.shared.enabled else { once.answer(0); return }
             startPrivacyFlow()

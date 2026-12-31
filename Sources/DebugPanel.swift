@@ -13,12 +13,13 @@ import UIKit
 ///  - Issues: the last failure per placement and every warning or error.
 ///  - Log: everything the SDK did, filterable by level and area.
 ///  - Setup: what the host app is missing (Info.plist keys, Firebase, privacy manifest).
+///  - Adapters: every AdMob and MAX adapter in the app with its version, and which SDKs (the `pentabit_analytics` list) the app has: the data a DEV build sends to the server.
 ///  - Config: the decrypted JSON (it contains real keys: development builds only).
 ///
 /// Open it with `AdsKitSDK.showDebugPanel()` (Kotlin / Compose hosts: `AdsKitIos.shared.showDebugPanel()`).
 public final class AdsKitDebugPanel: UIViewController {
-    fileprivate enum Tab: Int, CaseIterable { case overview, issues, log, setup, config
-        var title: String { ["Overview", "Issues", "Log", "Setup", "Config"][rawValue] }
+    fileprivate enum Tab: Int, CaseIterable { case overview, issues, log, setup, adapters, config
+        var title: String { ["Overview", "Issues", "Log", "Setup", "Adapters", "Config"][rawValue] }
     }
     fileprivate enum Tone { case ok, warn, bad, none }
 
@@ -160,6 +161,7 @@ public final class AdsKitDebugPanel: UIViewController {
         case .issues: issues(problems)
         case .log: log()
         case .setup: setup()
+        case .adapters: adapters()
         case .config: config()
         }
         scroll.setContentOffset(.zero, animated: false)
@@ -254,6 +256,42 @@ public final class AdsKitDebugPanel: UIViewController {
                 }
             })
         }
+    }
+
+    private static var adapterReport: AdapterReport?
+    private static var adapterScanning = false
+
+    /// No fixed list: the report is what `IosAdapterScanner` found in the app, the same one a DEV build sends to the server. Built once, off the main thread.
+    private func adapters() {
+        guard let report = Self.adapterReport else {
+            content.addArrangedSubview(card("Mediation adapters") { c in c.addArrangedSubview(self.note("Scanning the app for adapters and SDKs...", .none)) })
+            if !Self.adapterScanning {
+                Self.adapterScanning = true
+                DispatchQueue.global(qos: .utility).async {
+                    let result = IosAdapterScanner.report()
+                    DispatchQueue.main.async {
+                        Self.adapterReport = result
+                        Self.adapterScanning = false
+                        if self.currentTab == .adapters { self.render() }
+                    }
+                }
+            }
+            return
+        }
+        content.addArrangedSubview(card("About this tab") { c in
+            c.addArrangedSubview(self.note("The adapters and SDKs below are exactly what a DEV build reports to the server: nothing is matched against a fixed list. A version of \"unknown\" means the adapter did not tell it. It does not prove an adapter works with the ad SDK version in use: use the MAX Mediation Debugger and the AdMob Ad Inspector for that.", .none))
+        })
+        func layer(_ title: String, _ entries: [AdapterEntry]) {
+            content.addArrangedSubview(card(title) { c in
+                c.addArrangedSubview(self.row("Adapters found", "\(entries.count)", .none))
+                entries.forEach { e in c.addArrangedSubview(self.row(e.network, e.version, e.version == IosAdapterScanner.unknownVersion ? .warn : .ok)) }
+            })
+        }
+        layer("AppLovin MAX adapters", report.max)
+        layer("AdMob adapters", report.admob)
+        content.addArrangedSubview(card("SDKs (sent as pentabit_analytics)") { c in
+            report.sdks.forEach { c.addArrangedSubview(self.row($0.name, $0.added ? "Added" : "Not added", $0.added ? .ok : .none)) }
+        })
     }
 
     private func config() {

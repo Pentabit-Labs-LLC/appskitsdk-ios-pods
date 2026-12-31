@@ -40,9 +40,7 @@ enum BuiltInRevenueSinks {
         let provided = Set(hostSinks.map { $0.mmp.uppercased() })
         var extra: [RevenueSink] = []
         if !provided.contains("FIREBASE") { extra.append(FirebaseAdImpressionSink()) }
-        #if canImport(PentabitAds)
-        if !provided.contains("PENTABITADS") { extra.append(PentabitActionSink()) } // not switched by the JSON: advertisers are billed on these actions
-        #endif
+        // Pentabit Analytics is not a revenue sink: purchases reach it through the paywall / purchase events (AdsKitSDK.reportPurchase), always.
         #if canImport(AppsFlyerLib)
         if !provided.contains("APPSFLYER") { extra.append(AppsFlyerRevenueSink(isDebug: isDebug)) }
         #endif
