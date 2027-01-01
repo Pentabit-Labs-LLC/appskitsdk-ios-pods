@@ -290,7 +290,7 @@ public final class AdsKitDebugPanel: UIViewController {
         layer("AppLovin MAX adapters", report.max)
         layer("AdMob adapters", report.admob)
         content.addArrangedSubview(card("SDKs (sent as pentabit_analytics)") { c in
-            report.sdks.forEach { c.addArrangedSubview(self.row($0.name, $0.added ? "Added" : "Not added", $0.added ? .ok : .none)) }
+            report.sdks.forEach { c.addArrangedSubview(self.row($0.name, $0.added ? "Added (\($0.version))" : "Not added", $0.added ? .ok : .none)) }
         })
     }
 

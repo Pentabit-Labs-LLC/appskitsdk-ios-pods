@@ -2,7 +2,7 @@
 
 Ads, consent, remote config, analytics and revenue reporting for native iOS apps. One Remote Config JSON decides which ads run, where, in what order and how often.
 
-- **Version:** `10.1.0.0`
+- **Version:** `10.1.0.1`
 - **iOS:** 15.0 or higher, real devices and Apple-silicon simulators
 - **Networks:** Google AdMob, AppLovin MAX, Pentabit Ads
 - **Formats:** app open, interstitial, rewarded, banner, native, icon
@@ -18,8 +18,8 @@ platform :ios, '15.0'
 use_frameworks!
 
 target 'MyApp' do
-  pod 'AdsKitEngine', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.1.0.0'
-  pod 'AdsKitBridge', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.1.0.0',
+  pod 'AdsKitEngine', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.1.0.1'
+  pod 'AdsKitBridge', :git => 'https://github.com/Pentabit-Labs-LLC/appskitsdk-ios-pods.git', :tag => '10.1.0.1',
       :subspecs => ['Core', 'Pentabit', 'AppsFlyer', 'Adjust', 'Solar']     # keep only the partners you use
   pod 'PentabitAds', :git => 'https://github.com/Pentabit-Labs-LLC/pentabitads.git', :tag => '0.2.0.2'
   pod 'PentabitAnalytics', :git => 'https://github.com/Pentabit-Labs-LLC/pentabitads.git', :tag => 'analytics-0.3.0.1'

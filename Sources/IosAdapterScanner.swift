@@ -58,7 +58,65 @@ enum IosAdapterScanner {
         if NSClassFromString("Adjust") != nil { added.insert("adjust") }
         if NSClassFromString("AppsFlyerLib") != nil { added.insert("appsflyer") }
         if NSClassFromString("SolarEngineSDK") != nil { added.insert("solar_engine") }
-        return SdkIds.shared.report(added: added)
+        return SdkIds.shared.report(added: added, versions: sdkVersions(added))
+    }
+
+    /// The version of each SDK that is in the app, by id; an id missing here is reported as `unknown`. Every step is checked with `responds(to:)`, so a changed
+    /// partner API only costs the version. Order: the SDK's own version call, then the version of the framework's bundle (a static pod is linked into the app,
+    /// whose bundle is the main one: that is the app's version, not the SDK's, so it is not used).
+    private static func sdkVersions(_ added: Set<String>) -> [String: String] {
+        var out: [String: String] = [:]
+        func put(_ id: String, _ value: String?) {
+            guard added.contains(id), out[id] == nil, let v = clean(value) else { return }
+            out[id] = v
+        }
+        if let cls = NSClassFromString("Adjust") {
+            put("adjust", classString(cls, ["sdkVersion", "getSdkVersion"]) ?? bundleVersion(cls))
+        }
+        if let cls = NSClassFromString("AppsFlyerLib") {
+            put("appsflyer", instanceString(cls, shared: ["shared", "sharedInstance"], getters: ["getSDKVersion", "sdkVersion"]) ?? bundleVersion(cls))
+        }
+        if let cls = NSClassFromString("SolarEngineSDK") {
+            put("solar_engine", instanceString(cls, shared: ["sharedInstance", "shared"], getters: ["getSDKVersion", "sdkVersion", "version"]) ?? bundleVersion(cls))
+        }
+        #if canImport(PentabitAds)
+        put("pentabit_ads", PentabitBackend.libraryVersion())
+        #endif
+        return out
+    }
+
+    private static func classString(_ cls: AnyClass, _ selectors: [String]) -> String? {
+        guard let type = cls as? NSObject.Type else { return nil }
+        for name in selectors {
+            let sel = NSSelectorFromString(name)
+            if type.responds(to: sel), let v = type.perform(sel)?.takeUnretainedValue() as? String { return v }
+        }
+        return nil
+    }
+
+    private static func instanceString(_ cls: AnyClass, shared: [String], getters: [String]) -> String? {
+        guard let type = cls as? NSObject.Type else { return nil }
+        for s in shared {
+            let sharedSel = NSSelectorFromString(s)
+            guard type.responds(to: sharedSel), let instance = type.perform(sharedSel)?.takeUnretainedValue() as? NSObject else { continue }
+            for g in getters {
+                let sel = NSSelectorFromString(g)
+                if instance.responds(to: sel), let v = instance.perform(sel)?.takeUnretainedValue() as? String { return v }
+            }
+        }
+        return nil
+    }
+
+    private static func bundleVersion(_ cls: AnyClass) -> String? {
+        let bundle = Bundle(for: cls)
+        guard bundle != Bundle.main else { return nil }
+        return bundle.infoDictionary?["CFBundleShortVersionString"] as? String
+    }
+
+    private static func clean(_ raw: String?) -> String? {
+        var v = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        for prefix in ["ios", "iOS"] where v.hasPrefix(prefix) { v = String(v.dropFirst(prefix.count)) }
+        return (v.isEmpty || v.count > 40) ? nil : v
     }
 
     // MARK: classes

@@ -21,6 +21,13 @@ struct PentabitIssue {
 enum PentabitBackend {
     private static var started = false
 
+    /// The version of the Pentabit Ads framework when it is its own (dynamic) framework; nil when it is linked into the app (its bundle is then the app's).
+    static func libraryVersion() -> String? {
+        let bundle = Bundle(for: type(of: PentabitAds.shared))
+        guard bundle != Bundle.main else { return nil }
+        return bundle.infoDictionary?["CFBundleShortVersionString"] as? String
+    }
+
     static func start(appKey: String, childDirected: Bool, debug: Bool) {
         guard !started else { return }
         started = true
