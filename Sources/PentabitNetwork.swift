@@ -25,22 +25,6 @@ public enum PentabitActions {
 }
 
 #if canImport(PentabitAds)
-        PentabitBackend.trackRegistration(method: method)
-        #endif
-    }
-    public static func trackTutorialComplete() {
-        #if canImport(PentabitAds)
-        PentabitBackend.trackTutorialComplete()
-        #endif
-    }
-    public static func trackLevelReached(_ level: Int) {
-        #if canImport(PentabitAds)
-        PentabitBackend.trackLevelReached(level)
-        #endif
-    }
-}
-
-#if canImport(PentabitAds)
 
 /// Pentabit ads as an `IosAdNetwork`, used exactly like AdMob and MAX: the JSON entry `ad_network: "pentabitads"` puts it in the chain and
 /// the engine loads, caches, preloads and shows it the same way. Full-screen (interstitial, rewarded, app open), banner and native are
